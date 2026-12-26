@@ -1,43 +1,41 @@
 /* Service Worker — Cobblemon Mastery Guide
    Cache'uje statyczne zasoby dla szybszego ladowania */
 
-const CACHE_NAME = 'cobblemon-v29.12';
+const CACHE_NAME = 'cobblemon-v29.18';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/arena.html',
-  '/catch-zone.html',
   '/manifest.json',
   '/css/variables.css?v=22',
   '/css/base.css?v=23',
   '/css/layout.css?v=26',
   '/css/components.css?v=22',
   '/css/pokemon.css?v=22',
-  '/css/competitive.css?v=22',
-  '/css/pages.css?v=27',
+  '/css/competitive.css?v=23',
+  '/css/pages.css?v=28',
   '/css/evolution.css?v=22',
   '/css/glassmorphism.css?v=22',
   '/css/responsive.css?v=25',
   '/css/arena.css?v=1',
-  '/css/catchzone.css?v=8',
   '/assets/styles.css?v=22',
   '/js/config.js?v=22',
-  '/js/i18n.js?v=22',
+  '/js/i18n.js?v=25',
   '/js/types.js?v=22',
   '/js/utils.js?v=22',
-  '/js/data.js?v=22',
+  '/js/data.js?v=23',
   '/js/state.js?v=22',
   '/js/favorites.js?v=22',
-  '/js/team.js?v=23',
+  '/js/team.js?v=24',
   '/js/evolution.js?v=22',
   '/js/weakness.js?v=22',
   '/js/battle.js?v=22',
-  '/js/detail.js?v=22',
+  '/js/detail.js?v=24',
   '/js/calculator.js?v=22',
-  '/js/pages.js?v=28',
+  '/js/competitive-builds.js?v=1',
+  '/js/pages.js?v=30',
   '/js/app.js?v=25',
   '/js/arena.js?v=3',
-  '/js/catchzone.js?v=11'
 ];
 
 /* Instalacja — cache'uj zasoby statyczne */

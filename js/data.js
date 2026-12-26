@@ -37,7 +37,7 @@ const MOVE_DATA = {
   'focus-blast':[120,'fighting','S'],'sacred-sword':[90,'fighting','P'],'bulk-up':[0,'fighting','Z'],
   'hammer-arm':[100,'fighting','P'],'thunderous-kick':[90,'fighting','P'],'vacuum-wave':[40,'fighting','S'],
   'earthquake':[100,'ground','P'],'earth-power':[90,'ground','S'],'stomping-tantrum':[75,'ground','P'],
-  'dig':[80,'ground','P'],'stealth-rock':[0,'ground','Z'],'spikes':[0,'ground','Z'],
+  'dig':[80,'ground','P'],'stealth-rock':[0,'rock','Z'],'spikes':[0,'ground','Z'],
   'scorching-sands':[70,'ground','S'],'shore-up':[0,'ground','Z'],
   'energy-ball':[90,'grass','S'],'leaf-blade':[90,'grass','P'],'giga-drain':[75,'grass','S'],
   'power-whip':[120,'grass','P'],'wood-hammer':[120,'grass','P'],'leaf-storm':[130,'grass','S'],
@@ -70,6 +70,15 @@ const MOVE_DATA = {
   'brave-bird':[120,'flying','P'],'hurricane':[110,'flying','S'],'air-slash':[75,'flying','S'],
   'acrobatics':[55,'flying','P'],'fly':[90,'flying','P'],'aerial-ace':[60,'flying','P'],
   'roost':[0,'flying','Z'],'tailwind':[0,'flying','Z'],'defog':[0,'flying','Z'],'dual-wingbeat':[40,'flying','P'],
+  'make-it-rain':[120,'steel','S'],'tachyon-cutter':[50,'steel','S'],'headlong-rush':[120,'ground','P'],
+  'ivy-cudgel':[100,'grass','P'],'thunderclap':[70,'electric','S'],'ceaseless-edge':[65,'dark','P'],
+  'collision-course':[100,'fighting','P'],'kowtow-cleave':[85,'dark','P'],'mighty-cleave':[95,'rock','P'],
+  'electro-drift':[100,'electric','S'],'hydro-steam':[80,'water','S'],'psyblade':[80,'psychic','P'],
+  'ruination':[0,'dark','Z'],'tera-starstorm':[120,'normal','S'],'salt-cure':[40,'rock','P'],
+  'rapid-spin':[50,'normal','P'],'mortal-spin':[30,'poison','P'],'encore':[0,'normal','Z'],
+  'court-change':[0,'normal','Z'],'toxic-spikes':[0,'poison','Z'],
+  'sticky-web':[0,'bug','Z'],'thunder-wave':[0,'electric','Z'],'icy-wind':[55,'ice','S'],
+  'electroweb':[55,'electric','S'],'fake-out':[40,'normal','P'],'body-press':[80,'fighting','P'],
 };
 
 /* ================================================================

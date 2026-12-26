@@ -14,6 +14,36 @@
   border-bottom: 1px solid rgba(167,139,250,0.2);
 }
 
+.curated-build-meta, .curated-moves, .competitive-catalog-heading, .competitive-catalog-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.curated-build-meta { margin: 10px 0; }
+.curated-badge { display: inline-block; padding: 4px 9px; border: 1px solid rgba(167,139,250,.35); border-radius: 999px; color: #d7c2ff; background: rgba(167,139,250,.1); font-size: 12px; font-weight: 700; }
+.curated-moves { margin-top: 8px; }
+.curated-move { flex: 1 1 180px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--white); background: rgba(255,255,255,.025); font-weight: 700; }
+.curated-move span { margin-right: 6px; color: var(--purple); }
+.curated-alternatives { margin-top: 10px; color: var(--gray); font-size: 13px; }
+.curated-copy-btn { margin-top: 12px; }
+.competitive-catalog { margin: 20px 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: rgba(16,16,28,.7); }
+.competitive-catalog h3 { margin: 0 0 12px; color: var(--white); }
+.competitive-catalog h3 span, .competitive-catalog-format { color: var(--gray); font-size: 12px; }
+.competitive-catalog-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.competitive-catalog-filters label { display: grid; gap: 5px; color: var(--gray); font-size: 12px; }
+.competitive-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.competitive-catalog-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgba(255,255,255,.025); }
+.competitive-catalog-card[hidden] { display: none; }
+.competitive-catalog-heading { flex-wrap: nowrap; }
+.competitive-catalog-heading img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.competitive-catalog-heading h4 { margin: 0 0 4px; color: var(--white); }
+.competitive-catalog-types { display: flex; flex-wrap: wrap; gap: 4px; }
+.competitive-catalog-card .curated-build-meta { gap: 5px; }
+.competitive-catalog-details { margin: 8px 0; color: var(--gray); font-size: 12px; line-height: 1.55; }
+.competitive-catalog-actions .mc-btn { flex: 1 1 120px; padding: 6px 8px; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .competitive-catalog-filters { grid-template-columns: 1fr; }
+}
+
 /* ── SIATKA BUILDÓW ── */
 .comp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .comp-grid-full { margin-bottom: 14px; }

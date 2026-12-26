@@ -1036,6 +1036,39 @@ function renderDetail(p, s, evoChain, name, abilityDetails) {
     var statMap = {}; stats.forEach(function(s){statMap[s.stat.name]=s.base_stat;});
     var r = detectRole(statMap);
     lastBuildData = {statMap:statMap, pokemonTypes:pokemonTypes, r:r};
+    var curatedBuild = findCompetitiveBuildForPokemon(p);
+    if (curatedBuild) {
+      var roleName = currentLang === 'en' ? curatedBuild.role : ({
+        'Sweeper':'Sweeper',
+        'Wallbreaker':'Łamacz ścian',
+        'Pivot':'Pivot',
+        'Tank':'Tank',
+        'Hazard / Support':'Hazardy / Wsparcie'
+      }[curatedBuild.role] || curatedBuild.role);
+      var category = COMPETITIVE_CATEGORIES.find(function(entry) { return entry.key === curatedBuild.category; });
+      var categoryName = category ? (category[currentLang] || category.pl) : curatedBuild.category;
+      var moveCards = curatedBuild.moves.map(function(move, index) {
+        return '<div class="curated-move"><span>'+(index + 1)+'.</span> '+move+'</div>';
+      }).join('');
+      var alternatives = curatedBuild.alternatives.length
+        ? '<div class="curated-alternatives"><strong>'+(currentLang === 'en' ? 'Alternatives:' : 'Alternatywy:')+'</strong> '+curatedBuild.alternatives.join(', ')+'</div>'
+        : '';
+      var tera = curatedBuild.tera
+        ? '<span class="curated-badge">'+(currentLang === 'en' ? 'Tera:' : 'Tera:')+' '+curatedBuild.tera+'</span>'
+        : '';
+      return '<div class="comp-section curated-build"><h2>🏆 '+(currentLang === 'en' ? 'Pro Build' : 'Pro Build')+' — '+curatedBuild.format+'</h2>'
+        +'<div class="curated-build-meta"><span class="curated-badge">'+categoryName+'</span><span class="curated-badge">'+roleName+'</span>'+tera+'</div>'
+        +'<div class="comp-grid">'
+        +'<div class="comp-box"><div class="comp-box-title">📦 '+t('build.item')+'</div><strong>'+curatedBuild.item+'</strong></div>'
+        +'<div class="comp-box"><div class="comp-box-title">⚡ '+t('build.ability')+'</div><strong>'+curatedBuild.ability+'</strong></div>'
+        +'<div class="comp-box"><div class="comp-box-title">💎 '+t('build.nature')+'</div><strong>'+natureName(curatedBuild.nature)+'</strong></div></div>'
+        +'<div class="comp-grid">'
+        +'<div class="comp-box"><div class="comp-box-title">📊 '+t('build.ev')+'</div>'+curatedBuild.evs+'</div>'
+        +'<div class="comp-box"><div class="comp-box-title">🎲 IV (HP / Atk / Def / SpA / SpD / Spe)</div>'+curatedBuild.ivs+'</div></div>'
+        +'<div class="comp-box"><div class="comp-box-title">⚔ '+t('build.best4')+'</div><div class="curated-moves">'+moveCards+'</div>'+alternatives+'</div>'
+        +'<div class="build-strategy-box"><div class="build-strategy-icon">📖</div><div class="build-strategy-text"><strong>'+(currentLang === 'en' ? 'Team role / How to play' : 'Rola w zespole / Jak grać')+':</strong> '+curatedBuild.gameplan+'</div></div>'
+        +'<button type="button" class="mc-btn curated-copy-btn" onclick="copyCompetitiveBuild(\''+curatedBuild.key+'\')">📋 '+(currentLang === 'en' ? 'Copy as Showdown set' : 'Kopiuj jako Showdown set')+'</button></div>';
+    }
     var allBuilds = [
       {key:'physical',  label:t('build.phys'),    icon:'\u2694'},
       {key:'special',   label:t('build.spec'),    icon:'\u2728'},

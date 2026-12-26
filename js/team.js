@@ -7,7 +7,7 @@ let teamSlots=[];
 function loadTeam(){try{var s=localStorage.getItem(TEAM_KEY);teamSlots=s?JSON.parse(s):[];}catch(e){teamSlots=[];}}
 function saveTeam(){localStorage.setItem(TEAM_KEY,JSON.stringify(teamSlots));}
 function clearTeam(){teamSlots=[];localStorage.removeItem(TEAM_KEY);renderTeamPage();}
-function removeFromTeam(id){teamSlots=teamSlots.filter(function(s){return s.id!==id;});saveTeam();renderTeamPage();}
+function removeFromTeam(idOrKey){teamSlots=teamSlots.filter(function(s){return String(s.buildKey||s.id)!==String(idOrKey);});saveTeam();renderTeamPage();}
 
 /* ================================================================
    RECOMMENDATION POOL — rozszerzony, z rolami i atakami ofensywnymi
@@ -206,7 +206,7 @@ var META_TEAMS = [
    ================================================================ */
 function computeTeamDefense(){
   var result={};
-  ALL_TYPES.forEach(function(at){result[at]={weak:0,resist:0,immune:0,neutral:0};});
+  ALL_TYPES.forEach(function(at){result[at]={weak:0,weak2:0,weak4:0,resist:0,immune:0,neutral:0};});
   teamSlots.forEach(function(slot){
     ALL_TYPES.forEach(function(at){
       var mult=1;
@@ -216,7 +216,11 @@ function computeTeamDefense(){
         else if(TYPE_EFF[dt].resist.includes(at))mult*=0.5;
         else if(TYPE_EFF[dt].immune.includes(at))mult*=0;
       });
-      if(mult===0)result[at].immune++;else if(mult>1)result[at].weak++;else if(mult<1)result[at].resist++;else result[at].neutral++;
+      if(mult===0)result[at].immune++;
+      else if(mult>=4){result[at].weak++;result[at].weak4++;}
+      else if(mult>1){result[at].weak++;result[at].weak2++;}
+      else if(mult<1)result[at].resist++;
+      else result[at].neutral++;
     });
   });
   return result;
@@ -230,9 +234,16 @@ function computeTeamOffense(){
   ALL_TYPES.forEach(function(def){covered[def]=0;});
   teamSlots.forEach(function(slot){
     var atkTypes=[];
+    var curated = slot.buildKey ? findCompetitiveBuildByKey(slot.buildKey) : findCompetitiveBuildForPokemon(slot);
+    if (curated) {
+      (curated.moves || []).forEach(function(move) {
+        var moveData = MOVE_DATA[move.toLowerCase().replace(/[^a-z0-9]+/g, '-')];
+        if (moveData && moveData[0] > 0 && atkTypes.indexOf(moveData[1]) === -1) atkTypes.push(moveData[1]);
+      });
+    }
     var poolEntry=TEAM_REC_POOL.find(function(r){return r.id===slot.id;});
-    if(poolEntry) atkTypes=poolEntry.atk;
-    else atkTypes=slot.types;
+    if(!atkTypes.length && poolEntry) atkTypes=poolEntry.atk;
+    else if(!atkTypes.length) atkTypes=slot.types;
     atkTypes.forEach(function(at){
       ALL_TYPES.forEach(function(def){
         var eff=TYPE_EFF[def];
@@ -249,12 +260,80 @@ function computeTeamOffense(){
    ================================================================ */
 function getTeamRoles(){
   var roles={'ph-atk':0,'sp-atk':0,'defense':0,'support':0};
+  var roleMap={'Sweeper':'ph-atk','Wallbreaker':'sp-atk','Pivot':'support','Tank':'defense','Hazard / Support':'support'};
   teamSlots.forEach(function(slot){
+    var build=getTeamSlotBuild(slot);
     var entry=TEAM_REC_POOL.find(function(r){return r.id===slot.id;});
-    if(entry && roles[entry.role]!==undefined) roles[entry.role]++;
+    var role=(build&&roleMap[build.role])||(entry&&entry.role)||'ph-atk';
+    if(roles[role]!==undefined) roles[role]++;
     else roles['ph-atk']++;
   });
   return roles;
+}
+
+function getTeamSlotBuild(slot) {
+  return slot.buildKey ? findCompetitiveBuildByKey(slot.buildKey) : findCompetitiveBuildForPokemon(slot);
+}
+
+function getDetailedTeamRoles() {
+  var roles = {};
+  COMPETITIVE_ROLES.forEach(function(role) { roles[role] = 0; });
+  var roleMap = {'ph-atk':'Sweeper','sp-atk':'Wallbreaker',defense:'Tank',support:'Hazard / Support'};
+  teamSlots.forEach(function(slot) {
+    var build = getTeamSlotBuild(slot);
+    var poolEntry = TEAM_REC_POOL.find(function(entry) { return entry.id === slot.id; });
+    var role = (build && build.role) || slot.role || (poolEntry && roleMap[poolEntry.role]) || 'Sweeper';
+    if (Object.prototype.hasOwnProperty.call(roles, role)) roles[role]++;
+  });
+  return roles;
+}
+
+function setCompetitiveCatalogFilter(kind, value) {
+  if (kind === 'category') teamBuildCategoryFilter = value;
+  if (kind === 'role') teamBuildRoleFilter = value;
+  renderTeamPage();
+}
+
+function filterCompetitiveCatalog(query) {
+  teamBuildSearchFilter = String(query || '').trim().toLowerCase();
+  var cards = document.querySelectorAll('.competitive-catalog-card');
+  cards.forEach(function(card) {
+    var matches = !teamBuildSearchFilter || card.dataset.search.includes(teamBuildSearchFilter);
+    card.hidden = !matches;
+  });
+}
+
+function escapeTeamAttribute(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+var teamBuildCategoryFilter = 'all';
+var teamBuildRoleFilter = '';
+var teamBuildSearchFilter = '';
+
+function addCompetitiveBuild(key) {
+  var build = findCompetitiveBuildByKey(key);
+  if (!build || teamSlots.length >= 6 || teamSlots.some(function(slot) { return slot.buildKey === key; })) return;
+  teamSlots.push({id:build.id,name:build.name.toLowerCase(),types:build.types.slice(),role:build.role,buildKey:build.key});
+  saveTeam();
+  renderTeamPage();
+}
+
+function copyTeamShowdown() {
+  if (!teamSlots.length) {
+    setStatus(currentLang === 'en' ? 'Add a Pokémon before exporting the team.' : 'Dodaj Pokémona przed eksportem zespołu.', false);
+    return;
+  }
+  var sets = teamSlots.map(function(slot) {
+    var build = getTeamSlotBuild(slot);
+    return build ? formatShowdownSet(build) : slot.name;
+  });
+  copyShowdownText(sets.join('\n\n')).then(function() {
+    setStatus(currentLang === 'en' ? 'Team copied as Showdown sets.' : 'Skopiowano zespół jako sety Showdown.', false);
+  }).catch(function(error) {
+    console.error('Could not copy Showdown team:', error);
+    setStatus(currentLang === 'en' ? 'Could not copy the Showdown team.' : 'Nie udało się skopiować zespołu Showdown.', false);
+  });
 }
 
 var ROLE_LABELS={
@@ -421,6 +500,95 @@ function loadMetaTeam(idx){
   if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
+function teamRoleLabel(role) {
+  if (currentLang === 'en') return role;
+  var labels = {
+    'Sweeper':'Sweeper',
+    'Wallbreaker':'Łamacz ścian',
+    'Pivot':'Pivot',
+    'Tank':'Tank',
+    'Hazard / Support':'Hazardy / Wsparcie'
+  };
+  return labels[role] || role;
+}
+
+function renderCompetitiveCatalog() {
+  var filtered = COMPETITIVE_BUILD_DATA.filter(function(build) {
+    return (teamBuildCategoryFilter === 'all' || build.category === teamBuildCategoryFilter)
+      && (!teamBuildRoleFilter || build.role === teamBuildRoleFilter);
+  });
+  var categoryOptions = COMPETITIVE_CATEGORIES.map(function(category) {
+    return '<option value="'+category.key+'"'+(category.key === teamBuildCategoryFilter ? ' selected' : '')+'>'
+      +(category[currentLang] || category.pl)+'</option>';
+  }).join('');
+  var roleOptions = '<option value="">'+(currentLang === 'en' ? 'All roles' : 'Wszystkie role')+'</option>'
+    +COMPETITIVE_ROLES.map(function(role) {
+      return '<option value="'+role+'"'+(role === teamBuildRoleFilter ? ' selected' : '')+'>'+teamRoleLabel(role)+'</option>';
+    }).join('');
+  var cards = filtered.map(function(build) {
+    var category = COMPETITIVE_CATEGORIES.find(function(entry) { return entry.key === build.category; });
+    var categoryName = category ? (category[currentLang] || category.pl) : build.category;
+    var typeBadges = build.types.map(function(type) {
+      return '<span class="type-badge type-'+type+'">'+typeName(type)+'</span>';
+    }).join('');
+    var searchText = [build.name,build.apiName,build.category,build.role,build.format].concat(build.moves).join(' ').toLowerCase();
+    var imageUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+build.id+'.png';
+    var tera = build.tera ? '<span class="curated-badge">Tera: '+build.tera+'</span>' : '';
+    return '<article class="competitive-catalog-card"'+(teamBuildSearchFilter && searchText.indexOf(teamBuildSearchFilter) === -1 ? ' hidden' : '')+' data-search="'+searchText.replace(/"/g, '&quot;')+'">'
+      +'<div class="competitive-catalog-heading"><img src="'+imageUrl+'" loading="lazy" alt=""/><div><h4>'+build.name+'</h4><div class="competitive-catalog-types">'+typeBadges+'</div></div></div>'
+      +'<div class="curated-build-meta"><span class="curated-badge">'+categoryName+'</span><span class="curated-badge">'+teamRoleLabel(build.role)+'</span>'+tera+'</div>'
+      +'<div class="competitive-catalog-format">'+build.format+'</div>'
+      +'<div class="competitive-catalog-details"><strong>'+build.item+'</strong> · '+build.ability+' · '+natureName(build.nature)+'<br>'+build.evs
+      +'<br>'+build.moves.join(' / ')+'</div>'
+      +'<div class="competitive-catalog-actions"><button type="button" class="mc-btn" onclick="addCompetitiveBuild(\''+build.key+'\')">'
+      +(currentLang === 'en' ? 'Add to team' : 'Dodaj do zespołu')+'</button>'
+      +'<button type="button" class="mc-btn" onclick="copyCompetitiveBuild(\''+build.key+'\')">'
+      +(currentLang === 'en' ? 'Copy Showdown set' : 'Kopiuj set Showdown')+'</button></div></article>';
+  }).join('');
+  var empty = currentLang === 'en' ? 'No builds match these filters.' : 'Brak buildów dla wybranych filtrów.';
+  return '<section class="competitive-catalog"><h3>'+(currentLang === 'en' ? 'Competitive build catalog' : 'Katalog buildów competitive')+' <span>('+filtered.length+')</span></h3>'
+    +'<div class="competitive-catalog-filters"><label>'+(currentLang === 'en' ? 'Category' : 'Kategoria')
+    +'<select class="mc-input" onchange="setCompetitiveCatalogFilter(\'category\',this.value)">'+categoryOptions+'</select></label>'
+    +'<label>'+(currentLang === 'en' ? 'Role' : 'Rola')
+    +'<select class="mc-input" onchange="setCompetitiveCatalogFilter(\'role\',this.value)">'+roleOptions+'</select></label>'
+    +'<label>'+(currentLang === 'en' ? 'Search builds' : 'Szukaj buildów')
+    +'<input class="mc-input" type="search" value="'+escapeTeamAttribute(teamBuildSearchFilter)+'" oninput="filterCompetitiveCatalog(this.value)" placeholder="Pokémon / move..."/></label></div>'
+    +'<div class="competitive-catalog-grid">'+(cards || '<div class="empty-state">'+empty+'</div>')+'</div></section>';
+}
+
+function renderTeamSynergy(analysis) {
+  var roles = getDetailedTeamRoles();
+  var missingRoles = COMPETITIVE_ROLES.filter(function(role) { return roles[role] === 0; });
+  var knownMoves = [];
+  teamSlots.forEach(function(slot) {
+    var build = getTeamSlotBuild(slot);
+    if (build) knownMoves = knownMoves.concat(build.moves);
+  });
+  var moveSlugs = knownMoves.map(function(move) { return move.toLowerCase().replace(/[^a-z0-9]+/g, '-'); });
+  var hasHazardRemoval = ['rapid-spin','defog','mortal-spin','court-change'].some(function(move) { return moveSlugs.includes(move); });
+  var hasSpeedControl = ['tailwind','sticky-web','icy-wind','electroweb','thunder-wave','trick-room'].some(function(move) { return moveSlugs.includes(move); });
+  var weakTypes = ALL_TYPES.filter(function(type) {
+    return analysis[type].weak > analysis[type].resist + analysis[type].immune;
+  });
+  var notes = [];
+  if (missingRoles.length) notes.push((currentLang === 'en' ? 'Missing roles: ' : 'Brak ról: ')+missingRoles.map(teamRoleLabel).join(', '));
+  if (!hasHazardRemoval) notes.push(currentLang === 'en' ? 'No hazard removal (Rapid Spin / Defog)' : 'Brak usuwania hazardów (Rapid Spin / Defog)');
+  if (!hasSpeedControl) notes.push(currentLang === 'en' ? 'No speed control' : 'Brak speed control');
+  if (weakTypes.length) notes.push((currentLang === 'en' ? 'Team is vulnerable to: ' : 'Słabość zespołu na: ')+weakTypes.map(typeName).join(', '));
+  var vulnerabilities = ALL_TYPES.filter(function(type) {
+    return analysis[type].weak2 || analysis[type].weak4;
+  }).map(function(type) {
+    var parts = [];
+    if (analysis[type].weak2) parts.push('2× '+analysis[type].weak2);
+    if (analysis[type].weak4) parts.push('4× '+analysis[type].weak4);
+    return '<span class="team-synergy-type">'+typeName(type)+' ('+parts.join(', ')+')</span>';
+  }).join('');
+  return '<div class="team-synergy"><h3>'+(currentLang === 'en' ? 'Team synergy and coverage' : 'Synergia i pokrycie zespołu')+'</h3>'
+    +(vulnerabilities ? '<div class="team-synergy-types">'+vulnerabilities+'</div>' : '')
+    +(notes.length ? '<ul>'+notes.map(function(note) { return '<li>'+note+'</li>'; }).join('')+'</ul>'
+      : '<p>'+(currentLang === 'en' ? 'No major role or utility gaps detected.' : 'Nie wykryto braków w rolach ani kluczowym wsparciu.')+'</p>')+'</div>';
+}
+
 /* ================================================================
    RENDER
    ================================================================ */
@@ -433,11 +601,12 @@ function renderTeamPage(){
   for(var i=0;i<6;i++){
     if(i<teamSlots.length){
       var slot=teamSlots[i];
+      var slotBuild=getTeamSlotBuild(slot);
       var typeBadges=slot.types.map(function(tp){return '<span class="type-badge type-'+tp+'" style="font-size:11px;padding:1px 6px">'+typeName(tp)+'</span>';}).join('');
       slotsHTML+='<div class="team-slot filled"><span class="slot-num">'+(i+1)+'</span>'
-        +'<button class="slot-remove" onclick="removeFromTeam('+slot.id+')" title="Usu\u0144">\u2715</button>'
+        +'<button class="slot-remove" onclick="removeFromTeam(\''+(slot.buildKey||slot.id)+'\')" title="Usu\u0144">\u2715</button>'
         +'<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+slot.id+'.png"/>'
-        +'<div class="slot-name">'+slot.name+'</div>'
+        +'<div class="slot-name">'+(slotBuild?slotBuild.name:slot.name)+'</div>'
         +'<div class="slot-types">'+typeBadges+'</div></div>';
     }else{
       slotsHTML+='<div class="team-slot"><span class="slot-num">'+(i+1)+'</span>'
@@ -449,19 +618,17 @@ function renderTeamPage(){
   /* ── ROLE SUMMARY ── */
   var roleSummaryHTML='';
   if(teamSlots.length>0){
-    var roles=getTeamRoles();
+    var roles=getDetailedTeamRoles();
     roleSummaryHTML='<div class="team-role-summary"><h3>\ud83c\udfad '+t('team.roles')+'</h3><div class="role-bar-grid">';
-    var roleKeys=['ph-atk','sp-atk','defense','support'];
+    var roleKeys=COMPETITIVE_ROLES;
     var roleIcons={
-      'ph-atk':'\u2694','sp-atk':'\ud83d\udd2e','defense':'\ud83d\udee1','support':'\ud83d\udc9a'
+      'Sweeper':'\u2694','Wallbreaker':'\ud83d\udd2e','Pivot':'\ud83d\udd04','Tank':'\ud83d\udee1','Hazard / Support':'\ud83d\udc9a'
     };
     roleKeys.forEach(function(rk){
-      var rl=ROLE_LABELS[rk];
-      var label=rl?rl[currentLang]||rl.pl:rk;
       var count=roles[rk]||0;
       var pct=teamSlots.length>0?Math.round(count/teamSlots.length*100):0;
-      roleSummaryHTML+='<div class="role-bar-row"><span class="role-bar-label">'+(roleIcons[rk]||'')+' '+label+'</span>'
-        +'<div class="role-bar-track"><div class="role-bar-fill role-bar-'+rk+'" style="width:'+pct+'%"></div></div>'
+      roleSummaryHTML+='<div class="role-bar-row"><span class="role-bar-label">'+(roleIcons[rk]||'')+' '+teamRoleLabel(rk)+'</span>'
+        +'<div class="role-bar-track"><div class="role-bar-fill role-bar-'+rk.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'" style="width:'+pct+'%"></div></div>'
         +'<span class="role-bar-count">'+count+'</span></div>';
     });
     roleSummaryHTML+='</div></div>';
@@ -476,7 +643,12 @@ function renderTeamPage(){
     var immuneTypes=ALL_TYPES.filter(function(tp){return analysis[tp].immune>0;});
     var neutralTypes=ALL_TYPES.filter(function(tp){return !weakTypes.includes(tp)&&!resistTypes.includes(tp);});
     defenseHTML='<div class="defense-summary"><h3>\ud83d\udd34 '+t('team.weak')+' ('+weakTypes.length+')</h3>'
-      +'<div class="defense-grid">'+weakTypes.map(function(tp){return '<div class="defense-entry defense-weak">'+typeIconHTML(tp,18)+' '+typeName(tp)+' <span style="margin-left:auto;font-size:13px">'+analysis[tp].weak+'\u00d7</span></div>';}).join('')+'</div></div>'
+      +'<div class="defense-grid">'+weakTypes.map(function(tp){
+        var counts=[];
+        if(analysis[tp].weak2)counts.push('2\u00d7: '+analysis[tp].weak2);
+        if(analysis[tp].weak4)counts.push('4\u00d7: '+analysis[tp].weak4);
+        return '<div class="defense-entry defense-weak">'+typeIconHTML(tp,18)+' '+typeName(tp)+' <span style="margin-left:auto;font-size:13px">'+counts.join(' \u00b7 ')+'</span></div>';
+      }).join('')+'</div></div>'
       +'<div class="defense-summary" style="margin-top:8px"><h3>\ud83d\udfe2 '+t('team.resist')+' ('+resistTypes.length+')</h3>'
       +'<div class="defense-grid">'+resistTypes.map(function(tp){return '<div class="defense-entry defense-resist">'+typeIconHTML(tp,18)+' '+typeName(tp)+' <span style="margin-left:auto;font-size:13px">'+analysis[tp].resist+'\u00d7</span></div>';}).join('')+'</div></div>';
     if(immuneTypes.length)defenseHTML+='<div class="defense-summary" style="margin-top:8px"><h3>\ud83d\udfe3 '+t('team.immune')+' ('+immuneTypes.length+')</h3>'
@@ -536,9 +708,12 @@ function renderTeamPage(){
     +'<div class="team-search-results" id="team-search-results"></div></div>'
     +'<div class="team-slots">'+slotsHTML+'</div>'
     +'<div style="display:flex;gap:8px;margin-bottom:16px">'
-    +'<button class="mc-btn" onclick="clearTeam()" style="background:#5a2020;border-top-color:#8a4040;border-left-color:#8a4040">\ud83d\uddd1 '+t('team.clear')+'</button></div>'
+    +'<button class="mc-btn" onclick="clearTeam()" style="background:#5a2020;border-top-color:#8a4040;border-left-color:#8a4040">\ud83d\uddd1 '+t('team.clear')+'</button>'
+    +'<button class="mc-btn" onclick="copyTeamShowdown()">📋 '+(currentLang==='en'?'Copy team as Showdown sets':'Kopiuj zespół jako sety Showdown')+'</button></div>'
+    +renderCompetitiveCatalog()
     +roleSummaryHTML
     +defenseHTML
+    +(teamSlots.length>0 ? renderTeamSynergy(computeTeamDefense()) : '')
     +recsHTML
     +metaHTML;
 }

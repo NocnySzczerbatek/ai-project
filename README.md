@@ -17,7 +17,8 @@ Najlepsza polska baza buildów competitive **Cobblemon** — moda Pokémon do Mi
 ## 📦 Funkcje
 
 - Przegladarka 1025 Pokémonów (Gen I–IX)
-- Buildy competitive: IV, EV, Nature, Moveset
+- Curated Gen 9 Pro Buildy: 4 ruchy, alternatywy, item, ability, EV/IV, natura i Tera dla OU/Ubers, National Dex oraz VGC
+- Team Builder z filtrami kategorii i ról, analizą słabości/synergii oraz eksportem do Pokémon Showdown
 - Arena walk z AI i rankingiem
 - Analizator zespołu PvP
 - Kalkulator statystyk i obrażeń

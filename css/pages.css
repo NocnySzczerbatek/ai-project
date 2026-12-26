@@ -323,6 +323,15 @@ button.welcome-card { display: block; width: 100%; text-align: left; font: inher
 .defense-resist  { background: #0a2a0a; border-color: #205a20; color: var(--green); }
 .defense-immune  { background: #1a1a2a; border-color: #3a3a5a; color: var(--aqua); }
 .defense-neutral { background: #1a1a1a; border-color: #333; color: var(--gray); }
+.team-synergy {
+  margin-top: 12px; padding: 14px; border: 1px solid rgba(167,139,250,.35);
+  border-radius: var(--radius-sm); background: rgba(167,139,250,.06);
+}
+.team-synergy h3 { margin: 0 0 8px; color: #d7c2ff; font-size: 15px; }
+.team-synergy ul { margin: 8px 0 0; padding-left: 20px; color: var(--gray); line-height: 1.7; }
+.team-synergy p { margin: 8px 0 0; color: var(--green); }
+.team-synergy-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-synergy-type { padding: 4px 8px; border: 1px solid #5a2020; border-radius: 999px; color: #ff9e9e; background: rgba(255,0,60,.08); font-size: 12px; }
 
 /* ── MEGA / Z-MOVES PAGE ── */
 .megaz-tab-row {
